@@ -1,6 +1,6 @@
 """Proves the assertion modules can fail.
 
-Six perturbations, each in a temporary copy so the tree is never touched.
+Eight perturbations, each in a temporary copy so the tree is never touched.
 A module that cannot fail asserts nothing, so every module whose output is
 quoted as evidence needs a case here.
 
@@ -10,6 +10,8 @@ quoted as evidence needs a case here.
   check_manuscript.py a figure's stated resolution is halved
   check_manuscript.py a figure script is relaid out and its description is not
   check_manuscript.py one document is left citing the previous deposit
+  check_manuscript.py an abbreviation is introduced without an expansion
+  check_manuscript.py the Data section is compressed back into a citation list
 """
 import io, os, re, shutil, subprocess, sys, tempfile
 import pandas as pd
@@ -204,6 +206,66 @@ try:
                        [sys.executable, "src/check_manuscript.py",
                         "manuscript/manuscript_v6.0.md"], cwd=tmp,
                        saying="deposit citation: manuscript/title_page.md")
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+# -- check_manuscript.py: an undefined abbreviation -------------------------
+# Two reviewers reported the manuscript was hard to read and one named
+# undefined abbreviations. The gate that now checks this is silent on a clean
+# manuscript, so a pass proves nothing about it. This case writes the drift it
+# exists to catch: a spelled out name replaced by its initials.
+tmp = tempfile.mkdtemp()
+try:
+    for d in ("manuscript", "results", "docs", "figures", "src"):
+        if os.path.isdir(d):
+            shutil.copytree(d, os.path.join(tmp, d))
+    for f in ("CITATION.cff", "README.md"):
+        if os.path.isfile(f):
+            shutil.copy(f, os.path.join(tmp, f))
+    ms = os.path.join(tmp, "manuscript", "manuscript_v6.0.md")
+    body = io.open(ms, encoding="utf-8").read()
+    moved = body.replace("Million Veteran Program, a cohort of United States",
+                         "MVP, a cohort of United States", 1)
+    if moved == body:
+        FAILURES.append("check_manuscript.py: the Data section no longer spells "
+                        "out the Million Veteran Program, so there was nothing "
+                        "to perturb; update this case to the current wording")
+    else:
+        io.open(ms, "w", encoding="utf-8").write(moved)
+        expect_nonzero("check_manuscript.py abbreviation gate",
+                       [sys.executable, "src/check_manuscript.py",
+                        "manuscript/manuscript_v6.0.md"], cwd=tmp,
+                       saying="abbreviation: 'MVP' is first used")
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+# -- check_manuscript.py: the Data section as a citation list ---------------
+# The defect peer review named was a Data section that cited its sources
+# without describing them. The gate separates the two by sentence density, so
+# the perturbation is a single sentence that names five sources at once.
+tmp = tempfile.mkdtemp()
+try:
+    for d in ("manuscript", "results", "docs", "figures", "src"):
+        if os.path.isdir(d):
+            shutil.copytree(d, os.path.join(tmp, d))
+    for f in ("CITATION.cff", "README.md"):
+        if os.path.isfile(f):
+            shutil.copy(f, os.path.join(tmp, f))
+    ms = os.path.join(tmp, "manuscript", "manuscript_v6.0.md")
+    body = io.open(ms, encoding="utf-8").read()
+    moved = body.replace("Instrument counts are 93 bioavailable testosterone,",
+                         "Sources are UK Biobank, PRACTICAL, FinnGen release 12, "
+                         "GIANT and MAGIC. Instrument counts are 93 bioavailable "
+                         "testosterone,", 1)
+    if moved == body:
+        FAILURES.append("check_manuscript.py: the Data section no longer states "
+                        "the instrument counts, so there was nothing to perturb")
+    else:
+        io.open(ms, "w", encoding="utf-8").write(moved)
+        expect_nonzero("check_manuscript.py data description gate",
+                       [sys.executable, "src/check_manuscript.py",
+                        "manuscript/manuscript_v6.0.md"], cwd=tmp,
+                       saying="data source: one Data sentence names 5 sources")
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

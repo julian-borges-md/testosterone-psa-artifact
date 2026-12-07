@@ -1074,6 +1074,123 @@ if os.path.isfile(_SNAP):
                     fails.append("deposit citation: CITATION.cff lists %s before "
                                  "the current deposit %s" % (_all[0], _snap_tag))
 
+# -- gate 14: every abbreviation is defined at first use --------------------
+# Two reviewers independently reported that the manuscript was hard to follow,
+# and one named undefined abbreviations as a cause. That is mechanically
+# checkable and the suite did not check it: it gated conformance, provenance
+# and citation integrity and never asked whether the text could be read.
+#
+# The rule is a property, not a word list. A candidate is any token of two to
+# twelve characters carrying at least two capitals. It passes if its FIRST
+# occurrence in the main text is a definition: either enclosed in a short
+# parenthetical, or set off by commas, and in both cases preceded by at least
+# two lowercase prose words, which is what an expansion looks like. Tokens that
+# no expansion would help are listed in docs/abbreviation_exemptions.tsv with a
+# reason each, and the gate is fail closed, so a new abbreviation that is
+# neither defined nor listed fails the build rather than passing unnoticed.
+_ABBR_SCOPE = re.sub(r"^\|.*$", "", main_text, flags=re.M)
+_ABBR_SCOPE = re.sub(r"^\*\*(Table|Figure) \d.*$", "", _ABBR_SCOPE, flags=re.M)
+_exempt = {}
+_ex_path = os.path.join(ROOT, "docs", "abbreviation_exemptions.tsv")
+if os.path.isfile(_ex_path):
+    for _line in open(_ex_path, encoding="utf-8"):
+        if _line.strip() and not _line.startswith("#"):
+            _parts = _line.rstrip("\n").split("\t")
+            if len(_parts) >= 2:
+                _exempt[_parts[0].strip()] = _parts[1].strip()
+
+def _defined_at(scope, tok, i):
+    """True when the occurrence of tok at i reads as its own definition."""
+    pre = scope[max(0, i - 140):i]
+    # at least two lowercase prose words lead into the definition
+    if len([w for w in re.findall(r"\b[a-z]{2,}\b", pre)]) < 2:
+        return False
+    # form one: inside a short parenthetical, e.g. "inverse variance weighted (IVW)"
+    open_paren = pre.rfind("(")
+    if open_paren != -1 and ")" not in pre[open_paren:]:
+        close = scope.find(")", i)
+        if close != -1 and close - (max(0, i - 140) + open_paren) <= 60:
+            return True
+    # form two: set off by commas, e.g. "relative risk, RR, 2.38"
+    if pre.endswith(", ") and scope[i + len(tok):i + len(tok) + 1] == ",":
+        return True
+    return False
+
+_seen = set()
+for _m in re.finditer(r"\b([A-Za-z][A-Za-z0-9-]{1,11})\b", _ABBR_SCOPE):
+    _tok = _m.group(1)
+    if _tok in _seen:
+        continue
+    if len(re.findall(r"[A-Z]", _tok)) < 2:
+        continue
+    _seen.add(_tok)
+    if _tok in _exempt:
+        continue
+    n += 1
+    if not _defined_at(_ABBR_SCOPE, _tok, _m.start(1)):
+        fails.append("abbreviation: %r is first used at character %d of the main "
+                     "text without being expanded there, and is not listed in "
+                     "docs/abbreviation_exemptions.tsv"
+                     % (_tok, _m.start(1)))
+
+# -- gate 15: every data source is described, not merely cited --------------
+# The same review found no clear description of the studies the data come from.
+# The old Data paragraph named eleven sources inside a single sentence of
+# bracketed citations, which satisfies any check that merely looks for the
+# names. Two properties separate a description from a list: each source is
+# named inside a sentence long enough to say something about it, and no one
+# sentence carries more than three of them. Source names are read from the
+# committed Table 1 rather than retyped here, so adding a source to the table
+# extends the gate without anyone remembering to.
+if "**Data.**" in text and "**Table 1." in text:
+    _data_region = region("**Data.**", "**Estimators.**")
+    _t1 = region("**Table 1.", "**Table 2.")
+    _sources = []
+    for _row in _t1.split("\n"):
+        _cells = [c.strip() for c in _row.split("|")]
+        if len(_cells) >= 5 and _cells[1] not in ("Role", "---", ""):
+            _src = re.split(r"[\[;]", _cells[3])[0].strip()
+            if _src and _src not in _sources:
+                _sources.append(_src)
+    _sentences = [s.strip() for s in re.split(r"(?<=[.])\s+", _data_region) if s.strip()]
+    for _src in _sources:
+        n += 1
+        _hit = [s for s in _sentences if _src in s]
+        if not _hit:
+            fails.append("data source: Table 1 lists %r but the Data section "
+                         "never names it" % _src)
+            continue
+        _words = len(re.findall(r"\b[\w/.-]+\b", _hit[0]))
+        if _words < 12:
+            fails.append("data source: %r is named in the Data section only "
+                         "inside a %d word sentence, which cites it rather than "
+                         "describing it" % (_src, _words))
+    for _s in _sentences:
+        _in = [x for x in _sources if x in _s]
+        if len(_in) > 3:
+            n += 1
+            fails.append("data source: one Data sentence names %d sources (%s), "
+                         "which is a citation list rather than a description"
+                         % (len(_in), ", ".join(_in)))
+
+# -- gate 16: the README's count of this module's checks cannot drift -------
+# The README cites a number of manuscript checks as evidence that the work is
+# verified. That number was written by hand and had already fallen behind by
+# twenty five when two gates were added. A count quoted as evidence needs a
+# generator like any other, so it is asserted against this run.
+_readme = os.path.join(ROOT, "README.md")
+if os.path.isfile(_readme):
+    _r = open(_readme, encoding="utf-8").read()
+    _claim = re.search(r"(\d+) manuscript values and gates", _r)
+    n += 1
+    if not _claim:
+        fails.append("readme: no statement of the number of manuscript checks, "
+                     "so the claim this gate protects has been removed or "
+                     "reworded; restore it or remove this gate")
+    elif int(_claim.group(1)) != n:
+        fails.append("readme: states %s manuscript values and gates, this run "
+                     "performs %d" % (_claim.group(1), n))
+
 # -- submission gate: unresolved placeholders -------------------------------
 PLACEHOLDERS = re.findall(r"\[[A-Z][A-Z0-9_]{6,}\]", text)
 if SUBMISSION:

@@ -1,0 +1,22 @@
+# Tokens that gate 14 does not require to be expanded at first use, with the
+# reason each is exempt. The gate is fail closed: a token that is neither
+# defined at first use nor listed here fails the build, so a new abbreviation
+# cannot enter the manuscript unexplained by being forgotten.
+#
+# token	reason
+UK	Country name, not an abbreviation a reader must be taught
+MA	US state postal code in the author address
+MD	Author degree
+MS	Author degree
+ORCID	Identifier scheme named only in the correspondence line
+MIT	Licence name, used as a proper noun
+MRC	Funder name in the data availability statement
+IEU	Unit name in the data availability statement, qualified by MRC
+DNA	In general scientific use and not specific to this study
+PRACTICAL	Consortium proper name, described in Data and never expanded in the field
+FinnGen	Biobank proper name, described in Data
+GIANT	Consortium proper name, described in Data
+KLK3	Gene symbol, glossed in the Introduction
+FKBP4	Gene symbol
+SRD5A2	Gene symbol
+MendelianRandomization	Software package name
