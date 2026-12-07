@@ -114,7 +114,17 @@ The author thanks the participants and the investigators of the contributing stu
 
 **Author contributions.** Julian Yin Vieira Borges (Conceptualization, Methodology, Software, Formal analysis, Data curation, Visualization, Writing original draft, Writing review and editing).
 
-**Data Availability**
+**Statements and Declarations**
+
+**Funding.** No specific grant was received from any funding agency in the public, commercial, or not-for-profit sectors.
+
+**Competing interests.** The author declares no competing financial or non financial interests bearing on the work reported or on the conclusions, implications or opinions stated.
+
+**Ethics approval.** This study used fully deidentified, publicly available summary statistics from completed genetic association studies and published trial reports. It did not involve human subjects, identifiable private information, or any intervention, and it therefore does not constitute human subjects research. No institutional review board approval was sought on that basis, and the author's institution has been asked to confirm the applicable determination.
+
+**Consent to participate and consent to publish.** Not applicable. No participants were enrolled by this study and no identifiable individual data are reported. Consent for the contributing studies was obtained by their own investigators under their own approvals.
+
+**Data availability**
 
 Original data generated and analyzed during this study are included in this published article or in the data repositories listed in References. All data analysed were obtained from publicly accessible repositories: the GWAS Catalog (GCST90012103, GCST90012109, GCST90012113, GCST90461907, GCST006085, GCST002783, GCST90019511, GCST90002238), FinnGen release 12, and the MRC IEU 1000 Genomes European reference panel. Randomized trial counts were taken from published articles and their open supplementary materials. Code, committed result tables, harmonised variant level inputs and figure data are at github.com/julian-borges-md/testosterone-psa-artifact under an MIT licence, at tag v6.9, with that tag archived at https://doi.org/10.5281/zenodo.23485812. No controlled access or patient identifiable data were used or redistributed. Supplementary material, comprising eight Methods sections and Tables S1 to S10, is available at the journal's website.
 
