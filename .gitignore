@@ -7,3 +7,4 @@ data/raw/
 *.bed
 *.bim
 *.fam
+build/

@@ -14,7 +14,11 @@ OUT="${1:-$ROOT/build}"
 mkdir -p "$OUT"
 command -v pandoc >/dev/null || { echo "pandoc is required" >&2; exit 1; }
 cd "$ROOT"
-for name in manuscript_v6.0 supplementary_v6.0 STROBE-MR_checklist figure_alt_text; do
+# The title page and the cover letter carry the author block, so they build
+# alongside the venue neutral set rather than separately: a submission that
+# assembles four of six documents by script and two by hand is how a
+# superseded title page travels.
+for name in manuscript_v6.0 supplementary_v6.0 STROBE-MR_checklist figure_alt_text title_page cover_letter; do
   pandoc "manuscript/$name.md" --resource-path=figures -o "$OUT/$name.docx"
   echo "$OUT/$name.docx"
 done
