@@ -3,12 +3,15 @@
 # corresponding check does not run. Captured from the journal's own author
 # guidelines on the date in the venue record, never from memory.
 #
-# Current venue: the manuscript is prepared for a journal that publishes no
-# word, figure or table limit for its research article type, asks for an
-# abstract under 250 words, and caps the title at 120 characters and spaces.
-# The abstract ceiling is recorded as 249 rather than 250 because the guideline
-# is stated as fewer than 250 words, not as a limit of 250. No maximum number
-# of references, figures or tables is published, so those checks do not run.
+# Current venue: an epidemiology journal that publishes no word, figure, table
+# or reference limit for its Original Article type, and asks for an abstract of
+# 150 to 250 words. It publishes no title length limit, so that check does not
+# run; the previous ceiling of 120 characters belonged to the superseded venue
+# and inventing a limit the venue does not publish is the same error that made
+# the abstract gate disagree with a submission portal once already.
+#
+# The abstract minimum of 150 words is not encoded: this module checks ceilings,
+# and the current abstract is 247 words, inside the range at both ends.
 main_text_words	
-abstract_words	249
-title_characters	120
+abstract_words	250
+title_characters	

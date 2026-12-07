@@ -1037,11 +1037,12 @@ if os.path.isfile(_SNAP):
                      "or no version DOI, so the citations cannot be checked")
     else:
         _snap_num = _snap_doi.rsplit(".", 1)[-1]
-        for _rel in ("manuscript/manuscript_v6.0.md",
-                     "manuscript/supplementary_v6.0.md",
-                     "manuscript/title_page.md",
-                     "manuscript/cover_letter.md",
-                     "README.md"):
+        DOCS = ("manuscript/manuscript_v6.0.md",
+                "manuscript/supplementary_v6.0.md",
+                "manuscript/title_page.md",
+                "manuscript/cover_letter.md",
+                "README.md")
+        for _rel in DOCS:
             _p = os.path.join(ROOT, _rel)
             if not os.path.isfile(_p):
                 continue
@@ -1058,6 +1059,23 @@ if os.path.isfile(_SNAP):
                         fails.append("deposit citation: %s line %d cites "
                                      "zenodo.%s, the recorded deposit is %s"
                                      % (_rel, _ln, _d, _snap_doi))
+        # Absence is the hole in the gate above: it checks the citations it
+        # finds, so deleting one lowers the check count instead of failing.
+        # This edit removed one by accident and nothing objected, which is the
+        # evidence that the gate needed a floor. Each travelling document must
+        # carry at least one deposit citation.
+        for _rel in DOCS:
+            _p = os.path.join(ROOT, _rel)
+            if not os.path.isfile(_p):
+                continue
+            _txt = open(_p, encoding="utf-8").read()
+            n += 1
+            if not re.search(r"(?:at tag|\(version) v\d+\.\d+", _txt) \
+               and "zenodo." not in _txt:
+                fails.append("deposit citation: %s carries no deposit citation, "
+                             "so it travels to a reader with no way back to the "
+                             "archived code" % _rel)
+
         _cff = os.path.join(ROOT, "CITATION.cff")
         if os.path.isfile(_cff):
             _c = open(_cff, encoding="utf-8").read()
